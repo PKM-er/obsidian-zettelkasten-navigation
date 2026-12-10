@@ -161,7 +161,9 @@ export class ZKGraphView extends ItemView {
 
                         familyTreeDiv.id = "zk-family-tree";                    
                         let { svg } = await mermaid.render(`${familyTreeDiv.id}-svg`, `${familyMermaidStr}`);
-                        familyTreeDiv.insertAdjacentHTML('beforeend', svg);
+                        const svgElement = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+                        familyTreeDiv.appendChild(svgElement);
+
                         familyTreeDiv.children[0].addClass("zk-full-width");
                         familyTreeDiv.children[0].setAttribute('height', `${this.graphHeight}px`);    
                         graphMermaidDiv.appendChild(familyTreeDiv);
@@ -261,7 +263,8 @@ export class ZKGraphView extends ItemView {
 
                         familyTreeDiv.id = "zk-family-tree";                    
                         let { svg } = await mermaid.render(`${familyTreeDiv.id}-svg`, `${familyMermaidStr}`);
-                        familyTreeDiv.insertAdjacentHTML('beforeend', svg);
+                        const svgElement = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+                        familyTreeDiv.appendChild(svgElement);
                         familyTreeDiv.children[0].removeAttribute('style');
                         familyTreeDiv.children[0].addClass("zk-full-width");
                         familyTreeDiv.children[0].setAttribute('height', `${this.graphHeight}px`);    
@@ -374,7 +377,8 @@ export class ZKGraphView extends ItemView {
                 const inlinksDiv = inlinksGraphContainer.createEl("div", { cls: "zk-graph-mermaid" });
                 inlinksDiv.id = "zk-inlinks";
                 let { svg } = await mermaid.render(`${inlinksDiv.id}-svg`, inlinkMermaidStr);
-                inlinksDiv.insertAdjacentHTML('beforeend', svg);
+                const svgElement = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+                inlinksDiv.appendChild(svgElement);
                 inlinksDiv.children[0].addClass("zk-full-width");
                 inlinksDiv.children[0].setAttribute('height', `${this.graphHeight}px`); 
                 graphMermaidDiv.appendChild(inlinksDiv);
@@ -507,7 +511,8 @@ export class ZKGraphView extends ItemView {
                 const outlinksDiv = outlinksGraphContainer.createEl("div", { cls: "zk-graph-mermaid" });
                 outlinksDiv.id = "zk-outlinks";
                 let { svg } = await mermaid.render(`${outlinksDiv.id}-svg`, outlinkMermaidStr);
-                outlinksDiv.insertAdjacentHTML('beforeend', svg);
+                const svgElement = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+                outlinksDiv.appendChild(svgElement);
                 outlinksDiv.children[0].addClass("zk-full-width");
                 outlinksDiv.children[0].setAttribute('height', `${this.graphHeight}px`); 
                 graphMermaidDiv.appendChild(outlinksDiv);

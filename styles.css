@@ -256,3 +256,7 @@ padding: 5px;
 .zk-full-search {
     width: calc(100% - 20px);
 }
+
+.zk-item-highlight {
+  font-weight: bold;
+}

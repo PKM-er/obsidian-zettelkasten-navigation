@@ -328,8 +328,10 @@ export async function addSvgPanZoom(
     mermaidStr:string, height:number){
     
     let { svg } = await mermaid.render(`${zkGraph.id}-svg`, mermaidStr);
-            
-    zkGraph.insertAdjacentHTML('beforeend', svg);
+
+    const svgElement = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+    
+    zkGraph.appendChild(svgElement);
     
     if(plugin.settings.graphType === "roadmap"){
         zkGraph.children[0].removeAttribute('style');

@@ -1,5 +1,5 @@
 import ZKNavigationPlugin from "@/main";
-import { App, debounce, ExtraButtonComponent, IconName, ItemView, Notice, SliderComponent, WorkspaceLeaf } from "obsidian"
+import { App, debounce, ExtraButtonComponent, FileView, IconName, ItemView, Notice, SliderComponent, TFile, WorkspaceLeaf } from "obsidian"
 import { t } from "@/src/lang/helper"
 import { ZK_NAVIGATION, ZKNode } from "./indexView";
 
@@ -31,10 +31,18 @@ export class ZKOutlineView extends ItemView {
     }
 
     onload() {
-
+        
         const refresh = debounce(this.refreshOutlineView, 300, true);
 
         this.registerEvent(this.app.workspace.on("zk-navigation:refresh-outline-view",  refresh));
+
+        this.registerEvent(this.app.workspace.on("active-leaf-change", async(leaf)=>{  
+            if(!leaf) return;
+            const view =  leaf.view
+            if (!(view instanceof FileView) || !(view.file instanceof TFile)) return;
+
+            await this.highligtNode(view.file.path);
+        }));
 
     }
 
@@ -126,6 +134,7 @@ export class ZKOutlineView extends ItemView {
 
         const treeItemChildren = treeItem.createDiv("tree-item-children");
         let treeIteminner = treeItemSelf.createDiv("tree-item-inner");
+        treeIteminner.id = item.file.path;
         treeIteminner.setText(`${item.displayText}`);
 
         if(children.length > 0){
@@ -156,5 +165,17 @@ export class ZKOutlineView extends ItemView {
             }
         }
 
+    }
+    
+    async highligtNode(filePath:string){
+
+        let nodeArr =  this.containerEl.getElementsByClassName("tree-item-inner");
+        for(let node of nodeArr){
+            node.removeClass("zk-item-highlight");
+            if(node.id == filePath){
+                //new Notice(node.id);
+                node.addClass("zk-item-highlight");
+            }
+        }
     }
 }
