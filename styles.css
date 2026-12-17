@@ -259,4 +259,5 @@ padding: 5px;
 
 .zk-item-highlight {
   font-weight: bold;
+  background-color: var(--nav-item-background-active);
 }

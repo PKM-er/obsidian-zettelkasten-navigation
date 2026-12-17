@@ -1,5 +1,5 @@
 import ZKNavigationPlugin from "@/main";
-import { App, debounce, ExtraButtonComponent, FileView, IconName, ItemView, Notice, SliderComponent, TFile, WorkspaceLeaf } from "obsidian"
+import { App, debounce, ExtraButtonComponent, FileView, IconName, ItemView, SliderComponent, TFile, WorkspaceLeaf } from "obsidian"
 import { t } from "@/src/lang/helper"
 import { ZK_NAVIGATION, ZKNode } from "./indexView";
 
@@ -12,6 +12,7 @@ export class ZKOutlineView extends ItemView {
     maxLength:number = 0;
     minLength:number = 0;
     defautLength:number = 0;
+    currentFilePath:string = "";
 
     constructor(app:App, leaf: WorkspaceLeaf, plugin: ZKNavigationPlugin) {
         super(leaf);
@@ -40,8 +41,8 @@ export class ZKOutlineView extends ItemView {
             if(!leaf) return;
             const view =  leaf.view
             if (!(view instanceof FileView) || !(view.file instanceof TFile)) return;
-
-            await this.highligtNode(view.file.path);
+            this.currentFilePath =  view.file.path;
+            await this.highligtNode();
         }));
 
     }
@@ -74,13 +75,13 @@ export class ZKOutlineView extends ItemView {
         .onChange(async (value)=>{
             this.plugin.settings.outlineLayer = value;
             await this.plugin.saveData(this.plugin.settings)
-            this.app.workspace.trigger("zk-navigation:refresh-outline-view");
+            this.app.workspace.trigger("zk-navigation:refresh-outline-view"); 
         })
         
         const outlineViewDiv = this.containerEl.createDiv("view-content node-insert-event");
         outlineViewDiv.id = "view-content"
         await this.createListTree(this.plugin.tableArr[0],outlineViewDiv)
-
+        await this.highligtNode();
         
     }
     
@@ -90,6 +91,7 @@ export class ZKOutlineView extends ItemView {
 
         let treeItem = itemEl.createDiv("tree-item");
         let treeItemSelf = treeItem.createDiv("tree-item-self is-clickable");
+        treeItemSelf.id = item.file.path;
 
         treeItemSelf.addEventListener(`mouseover`, (event: MouseEvent) => {
             this.app.workspace.trigger(`hover-link`, {
@@ -104,8 +106,7 @@ export class ZKOutlineView extends ItemView {
 
         treeItemSelf.addEventListener("click", async (event: MouseEvent) => {            
             if(event.ctrlKey){
-                await navigator.clipboard.writeText(item.ID);
-                new Notice(item.ID + " copied");
+                await this.app.workspace.openLinkText("", item.file.path, 'tab');
             }else if(event.shiftKey){
                 this.plugin.settings.lastRetrival =  {
                     type: 'main',
@@ -134,7 +135,6 @@ export class ZKOutlineView extends ItemView {
 
         const treeItemChildren = treeItem.createDiv("tree-item-children");
         let treeIteminner = treeItemSelf.createDiv("tree-item-inner");
-        treeIteminner.id = item.file.path;
         treeIteminner.setText(`${item.displayText}`);
 
         if(children.length > 0){
@@ -167,15 +167,62 @@ export class ZKOutlineView extends ItemView {
 
     }
     
-    async highligtNode(filePath:string){
+    async highligtNode(){
 
-        let nodeArr =  this.containerEl.getElementsByClassName("tree-item-inner");
+        let nodeArr =  this.containerEl.getElementsByClassName("tree-item-self");
+
         for(let node of nodeArr){
             node.removeClass("zk-item-highlight");
-            if(node.id == filePath){
-                //new Notice(node.id);
+            if(node.id == this.currentFilePath){
                 node.addClass("zk-item-highlight");
+                node.scrollIntoView({behavior:'smooth',block:'center'});
+            }
+           
+        }        
+        
+        let targetNode = this.plugin.tableArr.find(n=>n.file.path === this.currentFilePath);
+
+        if(targetNode){
+            for(let node of nodeArr){
+            
+                let tableNode = this.plugin.tableArr.find(n=>n.file.path === node.id);
+
+                if(tableNode){
+                    if((targetNode.IDStr.startsWith(tableNode.IDStr) && targetNode.ID.startsWith(tableNode.ID)) || 
+                    (tableNode.IDStr.startsWith(targetNode.IDStr) && tableNode.ID.startsWith(targetNode.ID))){
+                        let parentElement = node.parentElement;
+                        if(parentElement){
+                            let icons = parentElement.getElementsByClassName("tree-item-icon");
+                            for(let icon of icons){
+                                icon.removeClass("is-collapsed");
+                            }
+                            let children = parentElement.getElementsByClassName("tree-item-children");
+                            for(let child of children){
+                                child.removeClass("zk-hidden");
+                            }
+                        }
+                    }else{
+                        if(tableNode.IDArr.length - this.minLength + 1 >= this.defautLength ){
+                            let parentElement = node.parentElement;
+                            if(parentElement){
+                            let icons = parentElement.getElementsByClassName("tree-item-icon");
+                            for(let icon of icons){
+                                icon.addClass("is-collapsed");
+                            }
+                            let children = parentElement.getElementsByClassName("tree-item-children");
+                            for(let child of children){
+                                child.addClass("zk-hidden");
+                            }
+                        }
+                        }   
+                    }
+
+                }
             }
         }
+        
+
+
+
     }
 }

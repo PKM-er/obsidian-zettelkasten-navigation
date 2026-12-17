@@ -770,17 +770,18 @@ export class ZKIndexView extends ItemView {
                             }
                         }
                             
-                        element.addEventListener("click", async (event: MouseEvent) => {
+                        link.addEventListener("click", async (event: MouseEvent) => {
                             if (event.ctrlKey) {
-                                await this.app.workspace.openLinkText("", node.file.path, 'tab');
+                                await navigator.clipboard.writeText(node.ID)
+                                new Notice(node.ID + " copied")
                                 event.stopPropagation();
                             }
                         })                
 
                         element.addEventListener("click", async (event: MouseEvent) => {
                             if (event.ctrlKey) {
-                                await navigator.clipboard.writeText(node.ID)
-                                new Notice(node.ID + " copied")
+                                await this.app.workspace.openLinkText("", node.file.path, 'tab');
+                                
                             }else if(event.shiftKey){
                                 this.plugin.settings.lastRetrival =  {
                                     type: 'main',
@@ -880,13 +881,15 @@ export class ZKIndexView extends ItemView {
 
                     let link = document.createElementNS('http://www.w3.org/2000/svg', "a");
                     link.appendChild(circleNodes[j]);
-                    gElements[1].appendChild(link);
-                    
+                    gElements[1].appendChild(link);                   
+                     
+
                     let nodes = this.branchAllNodes[i].branchNodes;
 
                     let nodeArr = nodes.filter(n=>n.gitNodePos === j);
                     if(nodeArr.length > 0){
                         let node = nodeArr[0];
+                        
                         const element = circleNodes[j] as HTMLElement
                         element.addEventListener("click", async (event: MouseEvent) => {  
                             if (event.ctrlKey) {
@@ -1427,15 +1430,15 @@ export class ZKIndexView extends ItemView {
         switch(direction){
             case "RL":
                 cardWidth = -cardWidth;
-                cardHeight = cardHeight;
+                //cardHeight = cardHeight;
                 intervalX = cardWidth/2;
                 intervalY =  cardHeight/8;
                 fromSide = "left";
                 toSide = "right";
                 break;
             case "TB":
-                cardWidth = cardWidth;
-                cardHeight = cardHeight;
+                //cardWidth = cardWidth;
+                //cardHeight = cardHeight;
                 intervalX = cardHeight/8;
                 intervalY =  cardWidth/2;
                 fromSide = "bottom";
@@ -1443,7 +1446,7 @@ export class ZKIndexView extends ItemView {
                 break;
             case "BT":
                 cardWidth = -cardWidth;
-                cardHeight = cardHeight;
+                //cardHeight = cardHeight;
                 intervalX = -cardHeight/8;
                 intervalY =  -cardWidth/2;
                 fromSide = "top";
@@ -1738,7 +1741,7 @@ export class ZKIndexView extends ItemView {
         let sec:number= 500;
         for(let node of this.plugin.tableArr){            
             
-            setTimeout(() => {
+            window.setTimeout(() => {
                 let nodeG = this.playStatus.nodeGArr.find(n=>n.id.includes(`-svg-flowchart-${node.position}`));
                 if(nodeG){
                     nodeG.removeClass('zk-hidden');
@@ -1761,7 +1764,7 @@ export class ZKIndexView extends ItemView {
         let sec:number= 500;
         for(let i=0;i<this.playStatus.nodeGArr.length;i++){            
             
-            setTimeout(async () => {
+            window.setTimeout(async () => {
                 this.playStatus.current = i; 
                 await this.branchPlayingGit()
             }, sec);

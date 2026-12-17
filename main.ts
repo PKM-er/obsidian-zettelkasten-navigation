@@ -526,7 +526,7 @@ export default class ZKNavigationPlugin extends Plugin {
         this.app.workspace.revealLeaf(
          this.app.workspace.getLeavesOfType(ZK_OUTLINE_TYPE)[0]
         );
-        await this.app.workspace.trigger("zk-navigation:refresh-outline-view");
+        this.app.workspace.trigger("zk-navigation:refresh-outline-view");
     
     }
 
