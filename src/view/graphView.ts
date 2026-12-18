@@ -1,5 +1,5 @@
 import ZKNavigationPlugin from "@/main";
-import { App, ExtraButtonComponent, FileView, ItemView, Notice, TFile, WorkspaceLeaf, debounce } from "obsidian";
+import { App, ExtraButtonComponent, FileView, ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { GitBranch, ZKNode, ZK_NAVIGATION } from "./indexView";
 import { t } from "@/src/lang/helper";
 import { displayWidth, mainNoteInit } from "@/src/utils/utils";
@@ -113,11 +113,13 @@ export class ZKGraphView extends ItemView {
                     let nodes = this.familyNodeArr.filter(n=>n.file.path ==path);
                     if(nodes.length > 0){
                         this.plugin.retrivalforLocaLgraph.ID = nodes[0].ID;
+                        this.plugin.retrivalforLocaLgraph.IDStr = nodes[0].IDStr;
                     }else{
                         nodes = this.plugin.MainNotes.filter(n=>n.file.path == path);
 
                         if(nodes.length >0 ){
                             this.plugin.retrivalforLocaLgraph.ID = nodes[0].ID;
+                            this.plugin.retrivalforLocaLgraph.IDStr = nodes[0].IDStr;
                         }                      
                         
                     }
@@ -130,11 +132,12 @@ export class ZKGraphView extends ItemView {
         graphMermaidDiv.empty();
 
         if (this.currentFile !== null) {
-
+            
             const svgPanZoom = require("svg-pan-zoom");
             if (this.plugin.settings.FamilyGraphToggle == true) {
 
                 await this.getFamilyNodes(this.currentFile);
+
                 if(this.familyNodeArr.length > 0){
 
                 
@@ -211,6 +214,7 @@ export class ZKGraphView extends ItemView {
                                     this.plugin.retrivalforLocaLgraph = {
                                         type: '1',
                                         ID: node.ID,
+                                        IDStr: node.IDStr,
                                         filePath: node.file.path,  
                                     }; 
                                     await this.plugin.openGraphView();
@@ -317,6 +321,7 @@ export class ZKGraphView extends ItemView {
                                         this.plugin.retrivalforLocaLgraph = {
                                             type: '1',
                                             ID: node.ID,
+                                            IDStr: node.IDStr,
                                             filePath: node.file.path,  
                                         }; 
                                         await this.plugin.openGraphView();
@@ -427,6 +432,7 @@ export class ZKGraphView extends ItemView {
                             this.plugin.retrivalforLocaLgraph = {
                                 type: '1',
                                 ID: '',
+                                IDStr: '',
                                 filePath: node.path,
             
                             }; 
@@ -560,6 +566,7 @@ export class ZKGraphView extends ItemView {
                             this.plugin.retrivalforLocaLgraph = {
                                 type: '1',
                                 ID: '',
+                                IDStr: '',
                                 filePath: node.path,
             
                             }; 
@@ -626,9 +633,10 @@ export class ZKGraphView extends ItemView {
 
         if(Nodes.length > 0 ){
             if(this.plugin.retrivalforLocaLgraph.ID !== ''){
-                Nodes = Nodes.filter(n=>n.ID == this.plugin.retrivalforLocaLgraph.ID);
+                Nodes = Nodes.filter(n=>n.ID == this.plugin.retrivalforLocaLgraph.ID && n.IDStr == this.plugin.retrivalforLocaLgraph.IDStr);
             }else{
                 this.plugin.retrivalforLocaLgraph.ID = Nodes[0].ID;
+                this.plugin.retrivalforLocaLgraph.IDStr = Nodes[0].IDStr;
             }            
         }
 
@@ -640,22 +648,22 @@ export class ZKGraphView extends ItemView {
                 let fatherArr = currentNode.IDArr.slice(0, currentNode.IDArr.length - 1);
 
                 let fatherNode = this.plugin.MainNotes
-                    .filter(n => n.IDStr == fatherArr.toString());
+                    .filter(n => n.IDStr == fatherArr.toString() && currentNode.ID.startsWith(n.ID));
 
                 if (fatherNode.length > 0) {
 
-                    this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(fatherNode[0].IDStr))
+                    this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(fatherNode[0].IDStr) && n.ID.startsWith(fatherNode[0].ID))
                         .filter(n => n.IDArr.length <= currentNode.IDArr.length ||
-                            (n.IDStr.startsWith(currentNode.IDStr) && n.IDArr.length == currentNode.IDArr.length + 1)
+                            (n.IDStr.startsWith(currentNode.IDStr) && n.ID.startsWith(currentNode.ID) && n.IDArr.length == currentNode.IDArr.length + 1)
                         );
 
                 } else {
-                    this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(currentNode.IDStr)
+                    this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(currentNode.IDStr) && n.ID.startsWith(currentNode.ID)
                         && n.IDArr.length <= currentNode.IDArr.length + 1);
                 }
 
             } else {
-                this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(currentNode.IDStr)
+                this.familyNodeArr = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(currentNode.IDStr) && n.ID.startsWith(currentNode.ID)
                     && n.IDArr.length <= currentNode.IDArr.length + 1);
             }
         }
@@ -853,7 +861,7 @@ export class ZKGraphView extends ItemView {
             gitStr = gitStr + `checkout ${nextBranch.branchName}
             commit id: "${nextNode?.displayText}"`
             
-            if(nextNode?.ID === this.plugin.retrivalforLocaLgraph.ID){	
+            if(nextNode?.ID === this.plugin.retrivalforLocaLgraph.ID && nextNode?.IDStr === this.plugin.retrivalforLocaLgraph.IDStr){	
                 gitStr = gitStr + `tag: "index🌿"`// `type: HIGHLIGHT`
             }
             
@@ -902,7 +910,7 @@ export class ZKGraphView extends ItemView {
         for(let i=minLength;i<maxLength;i++){
             let layerNodes = Nodes.filter(n=>n.IDArr.length === i);
 	        for(let fatherNode of layerNodes){
-                let numberSons = Nodes.filter(n=>n.IDArr.length === i+1 && /[0-9]/.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr);
+                let numberSons = Nodes.filter(n=>n.IDArr.length === i+1 && /[0-9]/.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr && n.ID.startsWith(fatherNode.ID));
                 if(numberSons.length>0){
                     let branchName = `B${this.gitBranches.length}`;
                     let gitBranch: GitBranch = {
@@ -921,7 +929,7 @@ export class ZKGraphView extends ItemView {
                     }	
 
                 }
-                let letterSons = Nodes.filter(n=>n.IDArr.length === i+1 && /[a-zA-Z]/.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr);
+                let letterSons = Nodes.filter(n=>n.IDArr.length === i+1 && /[a-zA-Z]/.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr && n.ID.startsWith(fatherNode.ID));
                 if(letterSons.length>0){
                     let branchName = `B${this.gitBranches.length}`;
                     let gitBranch: GitBranch = {

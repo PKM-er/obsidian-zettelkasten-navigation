@@ -14,6 +14,7 @@ import moment from 'moment';
 export interface FoldNode{
     graphID: string;
     nodeIDstr: string;
+    nodeID:string;
     position: number;
 }
 
@@ -39,6 +40,7 @@ export interface Retrival {
 export interface LocalRetrival {
     type: string; //'1': click graph to refresh localgraph; '2': open file to refresh localgraph
     ID: string;
+    IDStr: string;
     filePath: string;
 }
 
@@ -204,6 +206,7 @@ export default class ZKNavigationPlugin extends Plugin {
     retrivalforLocaLgraph: LocalRetrival = {
         type: '2',
         ID: '',
+        IDStr: '',
         filePath: '',
     };
     indexViewOffsetWidth: number = 0;

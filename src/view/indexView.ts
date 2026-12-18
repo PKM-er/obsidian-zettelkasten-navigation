@@ -683,7 +683,7 @@ export class ZKIndexView extends ItemView {
             for(let i = 0; i < branchEntranceNodeArr.length; i++){
 
                 let node = branchEntranceNodeArr[i];
-                let branchTab = indexLinkDiv.createEl('span').createEl('a', { text: `🌿${node.ID} (${this.plugin.MainNotes.filter(n=>n.IDStr.startsWith(node.IDStr)).length}) `,cls:"zk-branch-tab"});
+                let branchTab = indexLinkDiv.createEl('span').createEl('a', { text: `🌿${node.ID} (${this.plugin.MainNotes.filter(n=>n.IDStr.startsWith(node.IDStr) && n.ID.startsWith(node.ID)).length}) `,cls:"zk-branch-tab"});
                 
                 branchTab.addEventListener("click", async () => {                        
                     await this.openBranchTab(i);
@@ -796,6 +796,7 @@ export class ZKIndexView extends ItemView {
                                 this.plugin.retrivalforLocaLgraph = {
                                     type: '1',
                                     ID: node.ID,
+                                    IDStr: node.IDStr,
                                     filePath: node.file.path,
             
                                 };       
@@ -823,7 +824,7 @@ export class ZKIndexView extends ItemView {
                 for (let foldNode of this.plugin.settings.FoldNodeArr.filter(n => n.graphID == zkGraph.id)) {
                     
                     let hideNodes = this.plugin.MainNotes.filter(n =>
-                        n.IDStr.startsWith(foldNode.nodeIDstr) && (n.IDStr !== foldNode.nodeIDstr)
+                        n.IDStr.startsWith(foldNode.nodeIDstr) && n.ID.startsWith(foldNode.nodeID) && (n.IDStr !== foldNode.nodeIDstr)
                     );
                     
                     for (let hideNode of hideNodes) {
@@ -908,6 +909,7 @@ export class ZKIndexView extends ItemView {
                                 this.plugin.retrivalforLocaLgraph = {
                                     type: '1',
                                     ID: node.ID,
+                                    IDStr: node.IDStr,
                                     filePath: node.file.path,
             
                                 };       
@@ -967,7 +969,7 @@ export class ZKIndexView extends ItemView {
             }
         }
     }
-
+    
     resetController(){
         
         this.plugin.tableArr =  this.branchAllNodes[this.plugin.settings.BranchTab].branchNodes.sort((a, b) => a.ctime - b.ctime);
@@ -1113,7 +1115,7 @@ export class ZKIndexView extends ItemView {
         // Starting node
         switch (this.plugin.settings.StartingPoint) {
             case "root":
-                let frontNodes = this.plugin.MainNotes.filter(n => entranceNode.IDStr.startsWith(n.IDStr));
+                let frontNodes = this.plugin.MainNotes.filter(n => entranceNode.IDStr.startsWith(n.IDStr) && entranceNode.ID.startsWith(n.ID));
 
                 if (frontNodes.length > 0) {
                     startNode = frontNodes[0];
@@ -1122,7 +1124,7 @@ export class ZKIndexView extends ItemView {
                     new Notice("Can't find the root of the branch!");
                 }
 
-                branchNodes = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(startNode.IDStr));
+                branchNodes = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(startNode.IDStr) &&  n.ID.startsWith(startNode.ID));
 
                 break;
 
@@ -1131,7 +1133,7 @@ export class ZKIndexView extends ItemView {
                     let fatherArr = entranceNode.IDArr.slice(0, entranceNode.IDArr.length - 1);
 
                     let fatherNode = this.plugin.MainNotes
-                        .find(n => n.IDStr == fatherArr.toString());
+                        .find(n => n.IDStr == fatherArr.toString() && entranceNode.ID.startsWith(n.ID));
 
                     if (typeof fatherNode !== 'undefined') {
                         startNode = fatherNode;
@@ -1146,19 +1148,19 @@ export class ZKIndexView extends ItemView {
 
                 // only keep the father, siblings and sons of entranceNode
                 branchNodes = this.plugin.MainNotes
-                    .filter(n => n.IDStr.startsWith(startNode.IDStr))
-                    .filter(n => n.IDStr.startsWith(entranceNode.IDStr) || (n.IDArr.length <= entranceNode.IDArr.length));
+                    .filter(n => n.IDStr.startsWith(startNode.IDStr) && n.ID.startsWith(startNode.ID))
+                    .filter(n => (n.IDStr.startsWith(entranceNode.IDStr) && n.ID.startsWith(entranceNode.ID)) || (n.IDArr.length <= entranceNode.IDArr.length));
 
                 break;
             default:
-                branchNodes = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(entranceNode.IDStr));
+                branchNodes = this.plugin.MainNotes.filter(n => n.IDStr.startsWith(entranceNode.IDStr) && n.ID.startsWith(entranceNode.ID));
 
         }
 
         // branch level
         if (this.plugin.settings.DisplayLevel == "next") {
 
-            branchNodes = branchNodes.filter(n => !n.IDStr.startsWith(entranceNode.IDStr) ||
+            branchNodes = branchNodes.filter(n => !(n.IDStr.startsWith(entranceNode.IDStr) && n.ID.startsWith(entranceNode.ID)) ||
                 n.IDArr.length <= entranceNode.IDArr.length + 1);
         }
 
@@ -1236,7 +1238,7 @@ export class ZKIndexView extends ItemView {
             gitStr = gitStr + `checkout ${nextBranch.branchName}
             commit id: "${nextNode.displayText}"`
             
-            if(nextNode.ID === entranceNode.ID){	
+            if(nextNode.ID === entranceNode.ID && nextNode.IDStr === entranceNode.IDStr){	
                 gitStr = gitStr + `tag: "index🌿"`// `type: HIGHLIGHT`
             }
             
@@ -1246,7 +1248,7 @@ export class ZKIndexView extends ItemView {
             if(temBranches[branchIndex].nodes.length === temBranches[branchIndex].currentPos){
                 temBranches.splice(branchIndex,1);
             }
-            let newBranches = this.gitBranches.filter(n=>n.branchPoint.ID == nextNode.ID);
+            let newBranches = this.gitBranches.filter(n=>n.branchPoint.ID == nextNode.ID && n.branchPoint.IDStr == nextNode.IDStr);
             // 必须先声明分支
             for(let branch of newBranches){
                 temBranches.push(branch);
@@ -1305,7 +1307,7 @@ export class ZKIndexView extends ItemView {
     }
 
     distinguishSons(Nodes: ZKNode[], fatherNode: ZKNode,branchTab:number, i:number, regExp:RegExp){
-        let sons = Nodes.filter(n=>n.IDArr.length === i+1 && regExp.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr);
+        let sons = Nodes.filter(n=>n.IDArr.length === i+1 && regExp.test(n.ID.slice(-1)) && n.IDArr.slice(0,-1).toString() === fatherNode.IDStr && n.ID.startsWith(fatherNode.ID));
         if(sons.length>0){
             let branchName = `B${this.gitBranches.length}`;
             let gitBranch: GitBranch = {
@@ -1333,7 +1335,7 @@ export class ZKIndexView extends ItemView {
      
         this.order = this.order + 1;				
         for(let i=current.nodes.length-1;i>=0;i--){
-        let branches = this.gitBranches.filter(b=>b.branchPoint.ID === current.nodes[i].ID);
+        let branches = this.gitBranches.filter(b=>b.branchPoint.ID === current.nodes[i].ID && b.branchPoint.IDStr === current.nodes[i].IDStr);
             if(branches.length > 0){               
                 branches.sort((a, b) => a.nodes[0].ctime - b.nodes[0].ctime);
                 for(let next of branches){
@@ -1359,7 +1361,7 @@ export class ZKIndexView extends ItemView {
                 mermaidStr = mermaidStr + `${node.position}("${nodeText}");`;
             }
             
-            if (node.IDStr.startsWith(entranceNode.IDStr)) {
+            if (node.IDStr.startsWith(entranceNode.IDStr) && node.ID.startsWith(entranceNode.ID)) {
                 mermaidStr = mermaidStr + `style ${node.position} fill:${this.plugin.settings.nodeColor},stroke:#333,stroke-width:1px \n`;
             } else {
                 mermaidStr = mermaidStr + `style ${node.position} fill:#fff; \n`;
@@ -1465,7 +1467,7 @@ export class ZKIndexView extends ItemView {
             let layerNodes = nodes.filter(n=>n.IDArr.length === i);
             
             for(let node of layerNodes){
-                let sons = nodes.filter(n=>n.IDStr.startsWith(node.IDStr) && n.IDArr.length == i+1)
+                let sons = nodes.filter(n=>n.IDStr.startsWith(node.IDStr) && n.ID.startsWith(node.ID) && n.IDArr.length == i+1)
                 if(sons.length > 0){
                     let target = nodes.indexOf(node)
                     if(target >= 0){
@@ -1482,7 +1484,7 @@ export class ZKIndexView extends ItemView {
             let deep:number = 0;
             for(let j=0; j<layerNodes.length; j++){
                 
-                let father = nodes.find(n=>layerNodes[j].IDStr.startsWith(n.IDStr) && (n.IDArr.length === i-1));
+                let father = nodes.find(n=>layerNodes[j].IDStr.startsWith(n.IDStr) && layerNodes[j].ID.startsWith(n.ID) && (n.IDArr.length === i-1));
                 if(typeof father !== 'undefined'){
 
                     layerNodes[j].startY = father.startY + deep;
@@ -1494,7 +1496,7 @@ export class ZKIndexView extends ItemView {
                     deep = deep + height + intervalY;
 
                     if(j<layerNodes.length - 1){
-                        let nextFather = nodes.find(n=>layerNodes[j+1].IDStr.startsWith(n.IDStr) && (n.IDArr.length === i-1));
+                        let nextFather = nodes.find(n=>layerNodes[j+1].IDStr.startsWith(n.IDStr) && layerNodes[j+1].ID.startsWith(n.ID) && (n.IDArr.length === i-1));
                         if(typeof nextFather !== 'undefined' && father !== nextFather){
                             deep = 0;
                         }
@@ -1524,8 +1526,9 @@ export class ZKIndexView extends ItemView {
             }
             let IDStr = nodes[i].IDStr;
             let IDArr = nodes[i].IDArr;
+            let ID = nodes[i].ID;
             
-            let sonNodes = nodes.filter(n=>n.IDStr.startsWith(IDStr) && n.IDArr.length == IDArr.length+1);
+            let sonNodes = nodes.filter(n=>n.IDStr.startsWith(IDStr) && n.ID.startsWith(ID) && n.IDArr.length == IDArr.length+1);
                         
             for(let son of sonNodes){
                 canvasEdgeStr = canvasEdgeStr + `
@@ -1557,13 +1560,13 @@ export class ZKIndexView extends ItemView {
             let layerNodes = nodes.filter(n=>n.IDArr.length === i);
             
             for(let node of layerNodes){                
-                let sons = nodes.filter(n=>n.IDStr.startsWith(node.IDStr) && n.IDArr.length == i+1)
+                let sons = nodes.filter(n=>n.IDStr.startsWith(node.IDStr) && n.ID.startsWith(node.ID) && n.IDArr.length == i+1)
                 if(sons.length > 1){
                     //上半子节点
                     let upSons = sons.filter(n=>n.height + cardHeight < node.height + (cardHeight + intervalY)/2);
                     for(let j=upSons.length-1;j>=0;j--){
                         let gapYArr:number[] = [];                         
-                        let sequentNodes = nodes.filter(n=>n.IDStr.startsWith(upSons[j].IDStr));                        
+                        let sequentNodes = nodes.filter(n=>n.IDStr.startsWith(upSons[j].IDStr) && n.ID.startsWith(upSons[j].ID));                        
                         let maxLen =  Math.max(...sequentNodes.map(n=>n.IDArr.length));
                         for(let k=upSons[j].IDArr.length;k<=maxLen;k++){
                             let temLayerNodes = sequentNodes.filter(n=>n.IDArr.length === k);
@@ -1603,7 +1606,7 @@ export class ZKIndexView extends ItemView {
                     let bottomSons = sons.filter(n=>n.height > node.height + (cardHeight + intervalY)/2);
                     for(let j=0;j<bottomSons.length;j++){
                         let gapYArr:number[] = [];                         
-                        let sequentNodes = nodes.filter(n=>n.IDStr.startsWith(bottomSons[j].IDStr));                        
+                        let sequentNodes = nodes.filter(n=>n.IDStr.startsWith(bottomSons[j].IDStr) && n.ID.startsWith(bottomSons[j].ID));                        
                         let maxLen =  Math.max(...sequentNodes.map(n=>n.IDArr.length));
                         for(let k=bottomSons[j].IDArr.length;k<=maxLen;k++){
                             let temLayerNodes = sequentNodes.filter(n=>n.IDArr.length === k);
@@ -1657,7 +1660,7 @@ export class ZKIndexView extends ItemView {
             
             for(let j=i-1;j>=0;j--){
                 
-                let node = gitBranches[j].nodes.find(n=>n.ID === gitBranches[i].branchPoint.ID)
+                let node = gitBranches[j].nodes.find(n=>n.ID === gitBranches[i].branchPoint.ID && n.IDStr === gitBranches[i].branchPoint.IDStr)
 
                 if(node !== undefined){
                     let index = gitBranches[j].nodes.indexOf(node);
@@ -1920,6 +1923,7 @@ export class ZKIndexView extends ItemView {
                     const clickNode: FoldNode = {
                         graphID: indexMermaid.id,
                         nodeIDstr: node.IDStr,
+                        nodeID: node.ID,
                         position: node.position,
                     }; 
                     
@@ -1938,7 +1942,7 @@ export class ZKIndexView extends ItemView {
                     if(event.ctrlKey && newCircle.hasClass('zk-fold-green')){
                         
                         this.plugin.settings.FoldNodeArr = this.plugin.settings.FoldNodeArr.filter(
-                            n=>!(n.nodeIDstr.startsWith(clickNode.nodeIDstr) && (n.graphID == clickNode.graphID))
+                            n=>!(n.nodeIDstr.startsWith(clickNode.nodeIDstr) && n.nodeID.startsWith(clickNode.nodeID) && (n.graphID == clickNode.graphID))
                         )   
                     }  
                     
@@ -1951,6 +1955,7 @@ export class ZKIndexView extends ItemView {
                     const clickNode: FoldNode = {
                         graphID: indexMermaid.id,
                         nodeIDstr: node.IDStr,
+                        nodeID: node.ID,
                         position: node.position,
                     }; 
                     

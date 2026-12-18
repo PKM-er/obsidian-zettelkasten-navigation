@@ -87,7 +87,7 @@ export class ZKOutlineView extends ItemView {
     
     async createListTree(item:ZKNode, itemEl:HTMLElement){
         
-        let children = this.plugin.tableArr.filter(n=>n.IDArr.length === item.IDArr.length + 1 && n.IDStr.startsWith(item.IDStr))
+        let children = this.plugin.tableArr.filter(n=>n.IDArr.length === item.IDArr.length + 1 && n.IDStr.startsWith(item.IDStr) && n.ID.startsWith(item.ID))
 
         let treeItem = itemEl.createDiv("tree-item");
         let treeItemSelf = treeItem.createDiv("tree-item-self is-clickable");
@@ -123,6 +123,7 @@ export class ZKOutlineView extends ItemView {
                 this.plugin.retrivalforLocaLgraph = {
                     type: '1',
                     ID: item.ID,
+                    IDStr: item.IDStr,
                     filePath: item.file.path,
 
                 }; 
@@ -170,15 +171,6 @@ export class ZKOutlineView extends ItemView {
     async highligtNode(){
 
         let nodeArr =  this.containerEl.getElementsByClassName("tree-item-self");
-
-        for(let node of nodeArr){
-            node.removeClass("zk-item-highlight");
-            if(node.id == this.currentFilePath){
-                node.addClass("zk-item-highlight");
-                node.scrollIntoView({behavior:'smooth',block:'center'});
-            }
-           
-        }        
         
         let targetNode = this.plugin.tableArr.find(n=>n.file.path === this.currentFilePath);
 
@@ -205,15 +197,15 @@ export class ZKOutlineView extends ItemView {
                         if(tableNode.IDArr.length - this.minLength + 1 >= this.defautLength ){
                             let parentElement = node.parentElement;
                             if(parentElement){
-                            let icons = parentElement.getElementsByClassName("tree-item-icon");
-                            for(let icon of icons){
-                                icon.addClass("is-collapsed");
+                                let icons = parentElement.getElementsByClassName("tree-item-icon");
+                                for(let icon of icons){
+                                    icon.addClass("is-collapsed");
+                                }
+                                let children = parentElement.getElementsByClassName("tree-item-children");
+                                for(let child of children){
+                                    child.addClass("zk-hidden");
+                                }
                             }
-                            let children = parentElement.getElementsByClassName("tree-item-children");
-                            for(let child of children){
-                                child.addClass("zk-hidden");
-                            }
-                        }
                         }   
                     }
 
@@ -222,6 +214,14 @@ export class ZKOutlineView extends ItemView {
         }
         
 
+        for(let node of nodeArr){
+            node.removeClass("zk-item-highlight");
+            if(node.id == this.currentFilePath){
+                node.addClass("zk-item-highlight");
+                node.scrollIntoView({behavior:'smooth',block:'center'});
+            }
+           
+        }   
 
 
     }
